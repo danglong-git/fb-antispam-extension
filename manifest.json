@@ -1,0 +1,31 @@
+{
+    "manifest_version": 3,
+    "name": "Facebook Anti-Spam Tool",
+    "version": "1.0.0",
+    "description": "Tự động lọc và xoá bình luận spam/lừa đảo trên Facebook.",
+    "permissions": [
+        "scripting",
+        "storage",
+        "activeTab"
+    ],
+    "host_permissions": [
+        "https://www.facebook.com/*",
+        "https://*.facebook.com/*",
+        "http://localhost:8080/*",
+        "https://dalo.vn/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "FB Anti-Spam"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://www.facebook.com/*"
+            ],
+            "js": [
+                "content.js"
+            ]
+        }
+    ]
+}
