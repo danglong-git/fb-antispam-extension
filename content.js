@@ -2,8 +2,15 @@ console.log("FB Anti-Spam Extension Loaded");
 
 // Lấy tất cả comment từ DOM Facebook
 function getAllComments() {
-    // Mở rộng selector, dùng role="article" cho comment Facebook
-    const commentNodes = document.querySelectorAll('div[role="article"]');
+    // Tìm container của bài viết đang mở
+    // Ở Facebook post modal thường có role="dialog" và chứa div[role="article"]
+    const postContainer = document.querySelector('div[role="dialog"]')
+        || document.querySelector('div[role="main"]'); // fallback main feed
+
+    if (!postContainer) return [];
+
+    // Chỉ lấy comment bên trong postContainer
+    const commentNodes = postContainer.querySelectorAll('div[role="article"]');
 
     return [...commentNodes].map(node => {
         const msg = node.innerText || "";
