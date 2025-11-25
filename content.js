@@ -2,21 +2,17 @@ console.log("FB Anti-Spam Extension Loaded");
 
 // Lấy tất cả comment từ DOM Facebook
 function getAllComments() {
-    const commentNodes = document.querySelectorAll('div[aria-label="Comment"]');
+    // Mở rộng selector, dùng role="article" cho comment Facebook
+    const commentNodes = document.querySelectorAll('div[role="article"]');
 
     return [...commentNodes].map(node => {
         const msg = node.innerText || "";
-        const id = node.getAttribute("data-commentid") || generateRandomId();
-
-        return {
-            id: id,
-            text: msg,
-            node: node
-        };
+        const id = node.getAttribute("data-commentid") || "cmt-" + Math.random().toString(36).substring(2, 10);
+        return { id, text: msg, node };
     });
 }
 
-// random ID fallback
+// Random ID fallback
 function generateRandomId() {
     return "cmt-" + Math.random().toString(36).substring(2, 10);
 }
@@ -32,42 +28,57 @@ function deleteCommentFromDOM(commentNode) {
         menuBtn.click();
 
         setTimeout(() => {
-            // tìm nút delete
+            // Tìm nút delete
             const deleteBtn = [...document.querySelectorAll("span")]
                 .find(el => el.innerText.includes("Delete") || el.innerText.includes("Xóa"));
 
-            deleteBtn?.click();
+            if (deleteBtn) {
+                deleteBtn.click();
+                console.log("Deleted comment in DOM");
+            }
         }, 500);
     }
 }
 
-// Lắng nghe tín hiệu từ popup →
-chrome.runtime.onMessage.addListener((msg) => {
+// Lắng nghe tín hiệu từ popup
+chrome.runtime.onMessage.addListener(async (msg) => {
     if (msg.action === "scanAndDelete") {
-        const keywords = msg.keywords;
-        const serverUrl = msg.serverUrl;
+        const keywords = msg.keywords || [];
+        const clientToken = msg.clientToken || "";
+        if (!clientToken || keywords.length === 0) {
+            console.warn("Client token hoặc keywords trống, không thể quét.");
+            return;
+        }
 
         const comments = getAllComments();
 
-        fetch(serverUrl + "/backend/api/v1/fb-check-spam", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                keywords: keywords,
-                comments: comments.map(c => ({ id: c.id, text: c.text }))
-            }),
-        })
-            .then(res => res.json())
-            .then(data => {
-                const spamIds = data.spamIds;
+        try {
+            // Gọi server backend mặc định
+            const res = await fetch("http://localhost:8080/backend/api/v1/fb-check-spam", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${clientToken}`
+                },
+                body: JSON.stringify({
+                    keywords: keywords,
+                    comments: comments.map(c => ({ id: c.id, text: c.text }))
+                })
+            });
 
-                comments.forEach(c => {
-                    if (spamIds.includes(c.id)) {
-                        console.log("Deleting spam:", c.text);
-                        deleteCommentFromDOM(c.node);
-                    }
-                });
-            })
-            .catch(err => console.error("API ERROR:", err));
+            const data = await res.json();
+            const spamIds = data.spamIds || [];
+
+            // Xoá comment spam
+            comments.forEach(c => {
+                if (spamIds.includes(c.id)) {
+                    console.log("Deleting spam:", c.text);
+                    deleteCommentFromDOM(c.node);
+                }
+            });
+
+        } catch (err) {
+            console.error("API ERROR:", err);
+        }
     }
 });

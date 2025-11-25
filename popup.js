@@ -1,4 +1,4 @@
-const apiUrlInput = document.getElementById("apiUrl");
+const clientTokenInput = document.getElementById("clientToken");
 const keywordsTextarea = document.getElementById("keywords");
 const startDeleteBtn = document.getElementById("startDelete");
 const addKeywordBtn = document.getElementById("addKeyword");
@@ -15,9 +15,9 @@ function renderKeywords() {
         const li = document.createElement("li");
         li.className = "flex justify-between items-center mb-1";
         li.innerHTML = `
-      <span>${kw}</span>
-      <button data-idx="${idx}" class="text-red-500 font-bold hover:text-red-700">x</button>
-    `;
+            <span>${kw}</span>
+            <button data-idx="${idx}" class="text-red-500 font-bold hover:text-red-700">x</button>
+        `;
         keywordListEl.appendChild(li);
     });
 
@@ -50,9 +50,9 @@ clearKeywordsBtn.addEventListener("click", () => {
 
 // Gửi lệnh scan & delete spam sang content.js
 startDeleteBtn.addEventListener("click", () => {
-    const serverUrl = apiUrlInput.value.trim();
-    if (!serverUrl) {
-        alert("Vui lòng nhập server API!");
+    const clientToken = clientTokenInput.value.trim();
+    if (!clientToken) {
+        alert("Vui lòng nhập client token!");
         return;
     }
 
@@ -64,7 +64,7 @@ startDeleteBtn.addEventListener("click", () => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         chrome.tabs.sendMessage(tabs[0].id, {
             action: "scanAndDelete",
-            serverUrl: serverUrl,
+            clientToken: clientToken,
             keywords: keywords
         });
     });
