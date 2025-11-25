@@ -1,3 +1,4 @@
+```plaintext
 # Dalo.vn
 # fb-antispam-extension
 facebook-antispam-extension/
